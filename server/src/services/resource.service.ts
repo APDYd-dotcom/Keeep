@@ -13,7 +13,7 @@ type Tx = Prisma.TransactionClient;
 // Every query below is scoped by userId. Another user's resource is a 404, never a 403,
 // so ids can't be probed.
 
-const resourceSelect = {
+export const resourceSelect = {
   id: true,
   type: true,
   title: true,
@@ -39,7 +39,7 @@ const resourceSelect = {
 
 type ResourceRow = Prisma.ResourceGetPayload<{ select: typeof resourceSelect }>;
 
-function toDto({ tags, ...rest }: ResourceRow) {
+export function toDto({ tags, ...rest }: ResourceRow) {
   return { ...rest, tags: tags.map((t) => t.tag) };
 }
 export type ResourceDto = ReturnType<typeof toDto>;

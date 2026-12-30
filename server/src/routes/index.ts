@@ -1,11 +1,13 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.middleware.js';
 import { authRouter } from './auth.routes.js';
+import { billingRouter } from './billing.routes.js';
 import { collectionRouter } from './collection.routes.js';
 import { healthRouter } from './health.routes.js';
 import { metadataRouter } from './metadata.routes.js';
 import { resourceRouter } from './resource.routes.js';
 import { searchRouter } from './search.routes.js';
+import { statsRouter } from './stats.routes.js';
 import { tagRouter } from './tag.routes.js';
 
 export const apiRouter = Router();
@@ -23,5 +25,7 @@ protectedRouter.use('/metadata', metadataRouter);
 protectedRouter.use('/search', searchRouter);
 protectedRouter.use('/collections', collectionRouter);
 protectedRouter.use('/tags', tagRouter);
+protectedRouter.use('/billing', billingRouter);
+protectedRouter.use('/stats', statsRouter);
 
 apiRouter.use(protectedRouter);
