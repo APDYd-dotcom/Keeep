@@ -39,6 +39,11 @@ model User {
   plan                 Plan     @default(FREE)
   stripeCustomerId     String?  @unique
   stripeSubscriptionId String?  @unique
+  // Mirrors Stripe, written only by the billing webhook.
+  subscriptionStatus   String? // active, trialing, past_due, canceled, ...
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean   @default(false)
+  billingSyncedAt      DateTime? // Stripe event time of the last sync (ignore older events)
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 

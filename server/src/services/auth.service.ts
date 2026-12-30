@@ -11,6 +11,10 @@ export function toPublicUser(user: User) {
     name: user.name,
     avatarUrl: user.avatarUrl,
     plan: user.plan,
+    subscriptionStatus: user.subscriptionStatus,
+    currentPeriodEnd: user.currentPeriodEnd,
+    cancelAtPeriodEnd: user.cancelAtPeriodEnd,
+    hasBillingAccount: user.stripeCustomerId !== null,
     createdAt: user.createdAt,
   };
 }
