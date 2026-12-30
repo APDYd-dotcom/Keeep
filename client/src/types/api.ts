@@ -84,6 +84,7 @@ export interface ResourceInput {
   description?: string | null;
   content?: string | null;
   language?: string | null;
+  thumbnailUrl?: string | null;
   status?: LearningStatus;
   rating?: number | null;
   isFavorite?: boolean;
@@ -91,4 +92,16 @@ export interface ResourceInput {
   isArchived?: boolean;
   collectionId?: string | null;
   tags?: string[];
+}
+
+/** Mirrors LinkMetadata in server/src/services/metadata.service.ts */
+export interface LinkMetadata {
+  fetched: boolean;
+  url: string;
+  title: string | null;
+  description: string | null;
+  thumbnailUrl: string | null;
+  siteName: string | null;
+  source: string;
+  suggestedTags: string[];
 }

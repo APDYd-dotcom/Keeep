@@ -1,5 +1,5 @@
 import { api } from '@/lib/api';
-import type { DuplicateRef, Paginated, Resource, ResourceFilters, ResourceInput } from '@/types/api';
+import type { DuplicateRef, LinkMetadata, Paginated, Resource, ResourceFilters, ResourceInput } from '@/types/api';
 
 function toQuery(filters: ResourceFilters) {
   const params = new URLSearchParams();
@@ -28,4 +28,6 @@ export const resourcesApi = {
     api<{ duplicates: DuplicateRef[] }>('/resources/check-duplicate', { method: 'POST', ...json({ url }) }).then(
       (r) => r.duplicates,
     ),
+  metadata: (url: string) =>
+    api<{ metadata: LinkMetadata }>('/metadata', { method: 'POST', ...json({ url }) }).then((r) => r.metadata),
 };

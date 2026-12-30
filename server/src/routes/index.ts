@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.middleware.js';
 import { authRouter } from './auth.routes.js';
 import { healthRouter } from './health.routes.js';
+import { metadataRouter } from './metadata.routes.js';
 import { resourceRouter } from './resource.routes.js';
 
 export const apiRouter = Router();
@@ -15,5 +16,6 @@ const protectedRouter = Router();
 protectedRouter.use(requireAuth);
 protectedRouter.use('/auth', authRouter);
 protectedRouter.use('/resources', resourceRouter);
+protectedRouter.use('/metadata', metadataRouter);
 
 apiRouter.use(protectedRouter);

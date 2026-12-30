@@ -9,7 +9,7 @@ import BaseTextarea from '@/components/ui/BaseTextarea.vue';
 import { useCreateResource, useUpdateResource } from '@/composables/useResources';
 import { ApiError } from '@/lib/api';
 import { zodSchema } from '@/lib/forms';
-import type { DuplicateRef, Resource, ResourceType } from '@/types/api';
+import type { DuplicateRef, LinkMetadata, Resource, ResourceType } from '@/types/api';
 import { resourcesApi } from '../api';
 import { RESOURCE_TYPES, STATUSES, parseTags } from '../constants';
 
@@ -45,7 +45,7 @@ const schema = zodSchema(
 );
 
 const r = props.resource;
-const { defineField, handleSubmit, errors, isSubmitting, values } = useForm({
+const { defineField, handleSubmit, errors, isSubmitting, values, setFieldValue } = useForm({
   validationSchema: schema,
   initialValues: {
     type: r?.type ?? props.initialType,
@@ -72,21 +72,65 @@ const contentLabel = computed(
   () => ({ LINK: 'Notes', PROMPT: 'Prompt', NOTE: 'Note', SNIPPET: 'Code' })[values.type ?? 'LINK'],
 );
 
-// Duplicate warning while typing/pasting a URL (warn, never block).
+// ---- Paste a URL -> duplicate warning + metadata autofill ----
 const duplicates = ref<DuplicateRef[]>([]);
+const preview = ref<LinkMetadata | null>(null);
+const isFetchingMeta = ref(false);
+const thumbnailUrl = ref<string | null>(r?.thumbnailUrl ?? null);
+const showDescription = ref(Boolean(r?.description));
+
+// What we last auto-filled per field. A field is only overwritten while the user
+// hasn't changed it (still empty, or still exactly what we put there).
+const autofilled = { title: '', description: '', tags: '' };
+function fillIfUntouched(field: keyof typeof autofilled, next: string) {
+  const current = values[field] ?? '';
+  if (current === '' || current === autofilled[field]) {
+    setFieldValue(field, next);
+    autofilled[field] = next;
+  }
+}
+
+function applyMetadata(meta: LinkMetadata) {
+  preview.value = meta;
+  thumbnailUrl.value = meta.thumbnailUrl;
+  if (!meta.fetched) return; // keep the placeholder; the server derives a title from the URL
+  if (meta.title) fillIfUntouched('title', meta.title);
+  if (meta.description) {
+    fillIfUntouched('description', meta.description);
+    showDescription.value = true;
+  }
+  if (meta.suggestedTags.length) fillIfUntouched('tags', meta.suggestedTags.join(', '));
+}
+
+let lookupId = 0;
 watchDebounced(
   () => values.url,
   async (value) => {
+    const id = ++lookupId;
     duplicates.value = [];
-    if (values.type !== 'LINK' || !value || !isHttpUrl(value) || value === r?.url) return;
-    try {
-      duplicates.value = (await resourcesApi.checkDuplicate(value.trim())).filter((d) => d.id !== r?.id);
-    } catch {
-      /* non-blocking */
+    if (values.type !== 'LINK' || !value || !isHttpUrl(value) || value === r?.url) {
+      if (!value) preview.value = null;
+      isFetchingMeta.value = false;
+      return;
     }
+    const target = value.trim();
+    isFetchingMeta.value = true;
+    const [dups, meta] = await Promise.allSettled([resourcesApi.checkDuplicate(target), resourcesApi.metadata(target)]);
+    if (id !== lookupId) return; // a newer URL was typed meanwhile
+    isFetchingMeta.value = false;
+    if (dups.status === 'fulfilled') duplicates.value = dups.value.filter((d) => d.id !== r?.id);
+    if (meta.status === 'fulfilled') applyMetadata(meta.value); // failures are silent: saving still works
   },
-  { debounce: 400, immediate: true },
+  { debounce: 300, immediate: true },
 );
+
+const currentTags = computed(() => parseTags(values.tags ?? ''));
+const extraSuggestions = computed(() =>
+  (preview.value?.suggestedTags ?? []).filter((t) => !currentTags.value.includes(t)),
+);
+function addTag(tag: string) {
+  setFieldValue('tags', [...currentTags.value, tag].join(', '));
+}
 
 const create = useCreateResource();
 const update = useUpdateResource();
@@ -103,6 +147,7 @@ const onSubmit = handleSubmit(async (v) => {
     description: v.description || null,
     content: v.content || null,
     language: v.type === 'SNIPPET' ? v.language || null : null,
+    thumbnailUrl: isLink ? thumbnailUrl.value : null,
     tags: parseTags(v.tags),
     status: v.status,
   };
@@ -153,6 +198,27 @@ function onKeydown(e: KeyboardEvent) {
         autofocus
         :error="errors.url"
       />
+      <p v-if="isFetchingMeta" class="flex items-center gap-2 text-sm text-slate-500" aria-live="polite">
+        <span class="size-3.5 animate-spin rounded-full border-2 border-slate-400 border-r-transparent" aria-hidden="true" />
+        Fetching details…
+      </p>
+      <div
+        v-else-if="preview?.fetched && (preview.thumbnailUrl || preview.siteName)"
+        class="flex items-center gap-3 rounded-lg bg-slate-50 p-2 ring-1 ring-slate-200"
+      >
+        <img
+          v-if="preview.thumbnailUrl"
+          :src="preview.thumbnailUrl"
+          alt=""
+          referrerpolicy="no-referrer"
+          class="h-12 w-20 shrink-0 rounded object-cover"
+          @error="thumbnailUrl = null"
+        />
+        <p class="min-w-0 text-xs text-slate-500">
+          <span class="block truncate font-medium text-slate-700">{{ preview.siteName ?? preview.source }}</span>
+          Details filled in. Edit anything you like.
+        </p>
+      </div>
       <div v-if="duplicates.length" class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200">
         <p class="font-medium">You already saved this link</p>
         <ul class="mt-1 space-y-0.5">
@@ -183,6 +249,15 @@ function onKeydown(e: KeyboardEvent) {
       :error="errors.language"
     />
 
+    <!-- Shown once metadata (or the saved item) provides one -->
+    <BaseTextarea
+      v-if="type === 'LINK' && showDescription"
+      v-model="description"
+      v-bind="descriptionAttrs"
+      label="Description"
+      :rows="2"
+      :error="errors.description"
+    />
     <BaseTextarea
       v-model="content"
       v-bind="contentAttrs"
@@ -193,18 +268,23 @@ function onKeydown(e: KeyboardEvent) {
       :error="errors.content"
     />
 
-    <!-- Filled automatically by metadata fetch later; only shown when it has content -->
-    <BaseTextarea
-      v-if="type === 'LINK' && resource?.description"
-      v-model="description"
-      v-bind="descriptionAttrs"
-      label="Description"
-      :rows="2"
-      :error="errors.description"
-    />
 
     <div class="grid gap-4 sm:grid-cols-2">
-      <BaseInput v-model="tags" v-bind="tagsAttrs" label="Tags" placeholder="vue, typescript" />
+      <div>
+        <BaseInput v-model="tags" v-bind="tagsAttrs" label="Tags" placeholder="vue, typescript" />
+        <div v-if="extraSuggestions.length" class="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-slate-500">
+          Suggested:
+          <button
+            v-for="t in extraSuggestions"
+            :key="t"
+            type="button"
+            class="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700 hover:bg-brand-50 hover:text-brand-700"
+            @click="addTag(t)"
+          >
+            +{{ t }}
+          </button>
+        </div>
+      </div>
       <div>
         <label for="resource-status" class="mb-1.5 block text-sm font-medium text-slate-700">Status</label>
         <select

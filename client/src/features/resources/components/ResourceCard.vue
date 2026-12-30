@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useDeleteResource, useRestoreResource, useTrashResource, useUpdateResource } from '@/composables/useResources';
 import { useUiStore } from '@/stores/ui';
 import type { LearningStatus, Resource, ResourceInput } from '@/types/api';
@@ -24,6 +24,7 @@ const preview = computed(() => {
 });
 const domain = computed(() => (r.value.url ? new URL(r.value.url).hostname.replace(/^www\./, '') : null));
 
+const thumbFailed = ref(false);
 const patch = (input: ResourceInput) => update.mutate({ id: r.value.id, input });
 const onOpen = () => void resourcesApi.open(r.value.id).catch(() => {});
 
@@ -42,6 +43,25 @@ async function copyContent() {
     class="group relative flex flex-col rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 transition hover:shadow-md"
     :class="r.isPinned && 'ring-brand-500/40'"
   >
+    <a
+      v-if="r.thumbnailUrl && r.url && !thumbFailed"
+      :href="r.url"
+      target="_blank"
+      rel="noopener noreferrer"
+      tabindex="-1"
+      aria-hidden="true"
+      class="-mx-4 -mt-4 mb-3 block overflow-hidden rounded-t-xl bg-slate-100"
+      @click="onOpen"
+    >
+      <img
+        :src="r.thumbnailUrl"
+        alt=""
+        loading="lazy"
+        referrerpolicy="no-referrer"
+        class="aspect-[1.91/1] w-full object-cover transition group-hover:scale-[1.02]"
+        @error="thumbFailed = true"
+      />
+    </a>
     <header class="flex items-start gap-2">
       <span class="mt-0.5 text-lg" :title="TYPE_META[r.type].label" aria-hidden="true">{{ TYPE_META[r.type].icon }}</span>
       <div class="min-w-0 flex-1">
