@@ -2,6 +2,7 @@
 import { watchDebounced } from '@vueuse/core';
 import { useForm } from 'vee-validate';
 import { computed, ref } from 'vue';
+import { RouterLink } from 'vue-router';
 import { z } from 'zod';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseInput from '@/components/ui/BaseInput.vue';
@@ -142,9 +143,11 @@ function addTag(tag: string) {
 const create = useCreateResource();
 const update = useUpdateResource();
 const serverError = ref<string>();
+const limitReached = ref(false);
 
 const onSubmit = handleSubmit(async (v) => {
   serverError.value = undefined;
+  limitReached.value = false;
   const isLink = v.type === 'LINK';
   const input = {
     type: v.type,
@@ -168,6 +171,7 @@ const onSubmit = handleSubmit(async (v) => {
     emit('done');
   } catch (err) {
     serverError.value = err instanceof ApiError ? err.message : 'Couldn’t save. Please try again.';
+    limitReached.value = err instanceof ApiError && err.code === 'PLAN_LIMIT_REACHED';
   }
 });
 
@@ -193,7 +197,12 @@ function onKeydown(e: KeyboardEvent) {
       </button>
     </div>
 
-    <p v-if="serverError" role="alert" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ serverError }}</p>
+    <p v-if="serverError" role="alert" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+      {{ serverError }}
+      <RouterLink v-if="limitReached" :to="{ name: 'billing' }" class="ml-1 font-medium underline" @click="ui.closeSaveModal()">
+        See Pro
+      </RouterLink>
+    </p>
 
     <template v-if="type === 'LINK'">
       <BaseInput

@@ -68,5 +68,21 @@ services:
     depends_on:
       - server
 
+  # Optional: forwards Stripe test-mode webhooks to the server.
+  #   docker compose --profile billing up stripe
+  # Reads STRIPE_SECRET_KEY from server/.env; prints the whsec_ signing secret to use.
+  stripe:
+    image: stripe/stripe-cli:latest
+    profiles: [billing]
+    env_file:
+      - path: ./server/.env
+        required: false
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - exec stripe listen --api-key "$$STRIPE_SECRET_KEY" --forward-to http://server:4000/api/billing/webhook
+        --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.paused,customer.subscription.resumed
+    depends_on:
+      - server
+
 volumes:
   db-data:

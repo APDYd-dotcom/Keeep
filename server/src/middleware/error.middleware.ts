@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
+import Stripe from 'stripe';
 import { ZodError, z } from 'zod';
 import { env } from '../config/env.js';
 import { HttpError } from '../utils/http-error.js';
@@ -16,6 +17,13 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 
   if (err instanceof HttpError) {
     res.status(err.status).json({ error: { code: err.code ?? 'ERROR', message: err.message } });
+    return;
+  }
+
+  // Stripe rejected the call (bad key, outage, bad price id): log details, show a generic message.
+  if (err instanceof Stripe.errors.StripeError) {
+    console.error(`[stripe] ${err.type}: ${err.message}`);
+    res.status(502).json({ error: { code: 'BILLING_PROVIDER_ERROR', message: 'The payment provider is unavailable. Please try again later.' } });
     return;
   }
 

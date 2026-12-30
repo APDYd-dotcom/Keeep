@@ -2,6 +2,7 @@
 import { storeToRefs } from 'pinia';
 import { RouterLink } from 'vue-router';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import { useMe } from '@/composables/useMe';
 import SearchBox from '@/features/search/components/SearchBox.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useUiStore } from '@/stores/ui';
@@ -9,6 +10,7 @@ import { useUiStore } from '@/stores/ui';
 const ui = useUiStore();
 const auth = useAuthStore();
 const { isAuthenticated, authUser } = storeToRefs(auth);
+const { data: me } = useMe();
 </script>
 
 <template>
@@ -25,6 +27,14 @@ const { isAuthenticated, authUser } = storeToRefs(auth);
 
       <nav v-if="isAuthenticated" class="flex shrink-0 items-center gap-2">
         <span class="hidden max-w-48 truncate text-sm text-slate-500 lg:block">{{ authUser?.email }}</span>
+        <RouterLink
+          v-if="me"
+          :to="{ name: 'billing' }"
+          class="hidden rounded-lg px-2 py-1 text-sm font-medium sm:block"
+          :class="me.plan === 'PRO' ? 'text-slate-600 hover:bg-slate-100' : 'text-brand-600 hover:bg-brand-50'"
+        >
+          {{ me.plan === 'PRO' ? 'Pro ✨' : 'Upgrade' }}
+        </RouterLink>
         <BaseButton variant="ghost" @click="auth.signOut()">Sign out</BaseButton>
         <BaseButton title="Save (N)" @click="ui.openSaveModal()">+ Save</BaseButton>
       </nav>

@@ -13,6 +13,11 @@ export interface User {
   name: string | null;
   avatarUrl: string | null;
   plan: Plan;
+  /** Mirrors Stripe: active, trialing, past_due, canceled, unpaid, ... */
+  subscriptionStatus: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  hasBillingAccount: boolean;
   createdAt: string;
 }
 
@@ -129,4 +134,14 @@ export interface Collection {
 
 export interface TagWithCount extends TagRef {
   resourceCount: number;
+}
+
+export interface Stats {
+  totals: { items: number; favorites: number; archived: number; trashed: number; collections: number; tags: number };
+  byType: Record<ResourceType, number>;
+  byStatus: Record<LearningStatus, number>;
+  thisWeek: { saved: number; opened: number };
+  dailySaves: { day: string; count: number }[];
+  plan: { name: Plan; used: number; limit: number | null };
+  continueLearning: Resource[];
 }
