@@ -1,0 +1,11 @@
+{
+  "name": "keeep",
+  "private": true,
+  "description": "Workspace tools for Keeep (the apps live in client/ and server/)",
+  "scripts": {
+    "supabase": "supabase"
+  },
+  "devDependencies": {
+    "supabase": "^3.8.0"
+  }
+}
