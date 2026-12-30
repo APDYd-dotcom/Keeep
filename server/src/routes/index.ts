@@ -1,7 +1,17 @@
 import { Router } from 'express';
+import { requireAuth } from '../middleware/auth.middleware.js';
+import { authRouter } from './auth.routes.js';
 import { healthRouter } from './health.routes.js';
 
-// All JWT-protected feature routers get mounted here (auth middleware added with the auth feature).
 export const apiRouter = Router();
 
+// Public
 apiRouter.use('/health', healthRouter);
+
+// Everything below requires a valid Supabase JWT.
+// (The Stripe webhook is mounted in app.ts, before express.json() and outside this router.)
+const protectedRouter = Router();
+protectedRouter.use(requireAuth);
+protectedRouter.use('/auth', authRouter);
+
+apiRouter.use(protectedRouter);
