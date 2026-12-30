@@ -1,5 +1,7 @@
-// Skeleton schema: only User for now. The full V1 model (Resource, Collection,
-// Tag, ResourceTag, Attachment) and the full-text search SQL migration come next.
+// Keeep V1 data model.
+// Full-text search (Resource.searchVector, its triggers and GIN index), the
+// trigram index and CHECK constraints live in raw SQL migrations: Prisma
+// cannot express them. See prisma/migrations/*_full_text_search.
 
 generator client {
   provider = "prisma-client-js"
@@ -15,13 +17,139 @@ enum Plan {
   PRO
 }
 
+enum ResourceType {
+  LINK
+  PROMPT
+  NOTE
+  SNIPPET
+}
+
+enum LearningStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  REVIEW_LATER
+}
+
 model User {
-  id                   String   @id @db.Uuid // matches the Supabase auth user id
+  id                   String   @id @db.Uuid // same id as the Supabase auth user
   email                String   @unique
   name                 String?
+  avatarUrl            String?
   plan                 Plan     @default(FREE)
   stripeCustomerId     String?  @unique
   stripeSubscriptionId String?  @unique
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
+
+  resources   Resource[]
+  collections Collection[]
+  tags        Tag[]
+  attachments Attachment[]
+}
+
+model Resource {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  userId       String         @db.Uuid
+  type         ResourceType   @default(LINK)
+  title        String
+  url          String?
+  urlHash      String?        @db.Char(64) // sha256 of the normalized URL, for duplicate warnings
+  description  String?
+  content      String? // prompt text, note body or code snippet
+  language     String? // snippet language, e.g. "ts"
+  thumbnailUrl String?
+  source       String? // domain-derived source, e.g. "youtube", "github"
+  status       LearningStatus @default(NOT_STARTED)
+  rating       Int? // 1-5, enforced by a CHECK constraint
+
+  // Independent flags: a resource can be favorite AND pinned AND archived.
+  isFavorite Boolean   @default(false)
+  isPinned   Boolean   @default(false)
+  isArchived Boolean   @default(false)
+  isTrashed  Boolean   @default(false)
+  trashedAt  DateTime? // lets a job purge items trashed > 30 days ago
+
+  lastOpenedAt DateTime? // powers "revisit" and "reviewed this week" stats
+  collectionId String?   @db.Uuid
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  // Maintained by a DB trigger. Never write it from the app.
+  searchVector Unsupported("tsvector")?
+
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collection  Collection?   @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+  tags        ResourceTag[]
+  attachments Attachment[]
+
+  // Main list query: a user's active items, newest first.
+  @@index([userId, isTrashed, isArchived, createdAt(sort: Desc)])
+  @@index([userId, urlHash]) // not unique: duplicates warn, they don't block
+  @@index([userId, collectionId])
+  @@index([userId, status])
+  @@index([collectionId])
+  // Declared here so Prisma doesn't try to drop them; created in the FTS migration.
+  @@index([searchVector], type: Gin) // full-text search
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin) // typo-tolerant title match (pg_trgm)
+}
+
+model Collection {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  userId      String   @db.Uuid
+  name        String
+  description String?
+  color       String?
+  icon        String?
+  position    Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resources Resource[]
+
+  @@unique([userId, name])
+}
+
+model Tag {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @db.Uuid
+  name      String // stored normalized: trimmed + lowercase
+  color     String?
+  createdAt DateTime @default(now())
+
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resources ResourceTag[]
+
+  @@unique([userId, name])
+}
+
+model ResourceTag {
+  resourceId String   @db.Uuid
+  tagId      String   @db.Uuid
+  createdAt  DateTime @default(now())
+
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  tag      Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([resourceId, tagId])
+  @@index([tagId])
+}
+
+model Attachment {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @db.Uuid
+  resourceId String   @db.Uuid
+  storageKey String // Cloudinary public_id or Supabase Storage path
+  url        String
+  fileName   String
+  mimeType   String
+  sizeBytes  Int
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@index([resourceId])
+  @@index([userId])
 }

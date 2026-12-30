@@ -6,26 +6,30 @@ RUN apk add --no-cache openssl
 WORKDIR /app
 
 # ---- deps: all dependencies, cached on lockfile ----
+# Runs as the `node` user (uid 1000) so files created in bind mounts
+# (e.g. new Prisma migrations) are owned by you on the host, not root.
 FROM base AS deps
-COPY package.json package-lock.json ./
+RUN chown node:node /app
+USER node
+COPY --chown=node:node package.json package-lock.json ./
 RUN npm ci
 
 # ---- dev: hot reload; src/ and prisma/ are bind-mounted by compose ----
 FROM deps AS dev
 ENV NODE_ENV=development
-COPY prisma ./prisma
+COPY --chown=node:node prisma ./prisma
 RUN npx prisma generate
-COPY tsconfig.json ./
-COPY src ./src
+COPY --chown=node:node tsconfig.json ./
+COPY --chown=node:node src ./src
 EXPOSE 4000
 CMD ["sh", "-c", "npx prisma migrate deploy && npm run dev"]
 
 # ---- build: compile TypeScript ----
 FROM deps AS build
-COPY prisma ./prisma
+COPY --chown=node:node prisma ./prisma
 RUN npx prisma generate
-COPY tsconfig.json ./
-COPY src ./src
+COPY --chown=node:node tsconfig.json ./
+COPY --chown=node:node src ./src
 RUN npm run build
 
 # ---- prod: production deps only, non-root ----
