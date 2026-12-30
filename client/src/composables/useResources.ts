@@ -25,6 +25,7 @@ function useInvalidateLists() {
       qc.invalidateQueries({ queryKey: resourceKeys.all }),
       qc.invalidateQueries({ queryKey: ['collections'] }),
       qc.invalidateQueries({ queryKey: ['tags'] }),
+      qc.invalidateQueries({ queryKey: ['stats'] }),
     ]);
 }
 

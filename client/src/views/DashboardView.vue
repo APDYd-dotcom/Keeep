@@ -10,6 +10,8 @@ import ResourceCard from '@/features/resources/components/ResourceCard.vue';
 import ResourceEmptyState from '@/features/resources/components/ResourceEmptyState.vue';
 import { RESOURCE_TYPES } from '@/features/resources/constants';
 import SearchResults from '@/features/search/components/SearchResults.vue';
+import PlanUsage from '@/features/stats/components/PlanUsage.vue';
+import StatsOverview from '@/features/stats/components/StatsOverview.vue';
 import { useUiStore } from '@/stores/ui';
 import type { ResourceFilters, ResourceType, ResourceView } from '@/types/api';
 
@@ -83,12 +85,14 @@ function onEmptyTrash() {
           <template v-if="activeCollection">{{ activeCollection.icon ?? '📁' }} {{ activeCollection.name }}</template>
           <template v-else>{{ me?.name ? `Hi ${me.name.split(' ')[0]}` : 'Your library' }}</template>
         </h1>
-        <p v-if="me?.plan === 'FREE' && data && view === 'all'" class="text-sm text-slate-500">Free plan · up to 100 items</p>
+        <PlanUsage v-if="me?.plan === 'FREE' && !activeCollection" />
       </div>
       <BaseButton v-if="view === 'trash' && data?.total" variant="secondary" :loading="emptyTrash.isPending.value" @click="onEmptyTrash">
         Empty trash
       </BaseButton>
     </div>
+
+    <StatsOverview v-if="!searchQuery && view === 'all' && !isFiltered" />
 
     <!-- view tabs (hidden while searching) -->
     <nav v-if="!searchQuery" class="mt-5 flex gap-1 border-b border-slate-200" aria-label="Views">
