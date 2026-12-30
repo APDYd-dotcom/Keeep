@@ -391,6 +391,22 @@
     // `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
     // `twitter`, `x`, `slack_oidc`, `spotify`, `workos`, `zoom`.
     "external": {
+      // Keeep: "Continue with GitHub". GitHub App (Iv23li...) with the callback URL
+      // https://xjprmmsiwlhmiiaphygl.supabase.co/auth/v1/callback and
+      // Account permissions > Email addresses: Read-only (Supabase needs the email).
+      "github": {
+        "enabled": true,
+        "client_id": "Iv23liPWIBKqVInXBwCL",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET)"
+      },
+      // Keeep: "Continue with Google". Google Cloud > Google Auth Platform > Clients > "Keeep web"
+      // (Web application; redirect URI = the Supabase callback above; origin http://localhost:5173).
+      "google": {
+        "enabled": true,
+        "client_id": "410311046775-vir1ottgksdriklk897oq8paca7ocdoc.apps.googleusercontent.com",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)",
+        "skip_nonce_check": false
+      },
       "apple": {
         "enabled": false,
         "client_id": "",
