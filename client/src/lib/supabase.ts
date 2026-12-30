@@ -1,11 +1,23 @@
 import { createClient } from '@supabase/supabase-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL;
+const rawUrl: string | undefined = import.meta.env.VITE_SUPABASE_URL;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+// A malformed URL would make createClient throw and blank the whole app.
+const isHttpUrl = (value: string) => {
+  try {
+    return ['http:', 'https:'].includes(new URL(value).protocol) && !value.includes('://', value.indexOf('://') + 3);
+  } catch {
+    return false;
+  }
+};
+const url = rawUrl && isHttpUrl(rawUrl) ? rawUrl : undefined;
 
 export const isSupabaseConfigured = Boolean(url && anonKey);
 
-if (!isSupabaseConfigured) {
+if (rawUrl && !url) {
+  console.warn('[keeep] VITE_SUPABASE_URL is not a valid URL (expected https://<ref>.supabase.co): auth is disabled.');
+} else if (!isSupabaseConfigured) {
   console.warn('[keeep] VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY missing: auth is disabled. See client/.env.example');
 }
 
