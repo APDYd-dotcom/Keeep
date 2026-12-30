@@ -13,8 +13,9 @@ const SOURCE_TAGS: Record<string, string[]> = {
 
 // tag -> patterns (matched on word boundaries, case-insensitive)
 const KEYWORDS: [string, RegExp][] = [
-  ['javascript', /\b(javascript|js|ecmascript)\b/],
-  ['typescript', /\b(typescript|ts)\b/],
+  // bare "js"/"ts" only as standalone words, not the ".js" in "vue.js"
+  ['javascript', /\b(javascript|ecmascript)\b|(?<![.\w-])js\b/],
+  ['typescript', /\btypescript\b|(?<![.\w-])ts\b/],
   ['vue', /\b(vue|vue\.?js|vuejs|nuxt)\b/],
   ['react', /\b(react|react\.?js|next\.?js)\b/],
   ['angular', /\bangular\b/],
