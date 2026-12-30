@@ -1,4 +1,4 @@
-import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify, type JWTPayload } from 'jose';
+import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify, type JWTPayload, errors as joseErrors } from 'jose';
 import { env } from '../config/env.js';
 import { HttpError } from '../utils/http-error.js';
 
@@ -53,6 +53,12 @@ export async function verifyAccessToken(token: string): Promise<SupabaseClaims> 
     return payload as SupabaseClaims;
   } catch (err) {
     if (err instanceof HttpError) throw err;
+    // Couldn't fetch Supabase's public keys (DNS, offline, timeout): not the user's fault.
+    // jose reports token problems as JOSEError; a network failure surfaces as a plain fetch error.
+    if (err instanceof joseErrors.JWKSTimeout || !(err instanceof joseErrors.JOSEError)) {
+      console.error('[auth] cannot reach Supabase JWKS:', (err as Error).message, (err as { cause?: Error }).cause?.message ?? '');
+      throw new HttpError(503, 'Can’t reach the sign-in service right now. Please try again in a moment.', 'AUTH_UNAVAILABLE');
+    }
     const expired = (err as { code?: string }).code === 'ERR_JWT_EXPIRED';
     throw new HttpError(401, expired ? 'Token expired' : 'Invalid token', expired ? 'TOKEN_EXPIRED' : 'INVALID_TOKEN');
   }
