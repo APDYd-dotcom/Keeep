@@ -4,6 +4,7 @@ import { authRouter } from './auth.routes.js';
 import { healthRouter } from './health.routes.js';
 import { metadataRouter } from './metadata.routes.js';
 import { resourceRouter } from './resource.routes.js';
+import { searchRouter } from './search.routes.js';
 
 export const apiRouter = Router();
 
@@ -17,5 +18,6 @@ protectedRouter.use(requireAuth);
 protectedRouter.use('/auth', authRouter);
 protectedRouter.use('/resources', resourceRouter);
 protectedRouter.use('/metadata', metadataRouter);
+protectedRouter.use('/search', searchRouter);
 
 apiRouter.use(protectedRouter);

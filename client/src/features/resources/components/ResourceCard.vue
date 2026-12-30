@@ -3,10 +3,11 @@ import { computed, ref } from 'vue';
 import { useDeleteResource, useRestoreResource, useTrashResource, useUpdateResource } from '@/composables/useResources';
 import { useUiStore } from '@/stores/ui';
 import type { LearningStatus, Resource, ResourceInput } from '@/types/api';
+import HighlightedText from '@/features/search/components/HighlightedText.vue';
 import { resourcesApi } from '../api';
 import { STATUSES, STATUS_META, TYPE_META } from '../constants';
 
-const props = defineProps<{ resource: Resource }>();
+const props = defineProps<{ resource: Resource; highlight?: string | null }>();
 const emit = defineEmits<{ tag: [name: string] }>();
 
 const ui = useUiStore();
@@ -86,9 +87,10 @@ async function copyContent() {
     </header>
 
     <pre
-      v-if="r.type === 'SNIPPET' && r.content"
+      v-if="r.type === 'SNIPPET' && r.content && !highlight"
       class="mt-3 line-clamp-4 overflow-hidden rounded-lg bg-slate-900 p-3 font-mono text-xs text-slate-100"
     >{{ r.content }}</pre>
+    <p v-else-if="highlight" class="mt-2 line-clamp-3 text-sm text-slate-600"><HighlightedText :text="highlight" /></p>
     <p v-else-if="preview" class="mt-2 line-clamp-3 whitespace-pre-line text-sm text-slate-600">{{ preview }}</p>
 
     <div v-if="r.tags.length" class="mt-3 flex flex-wrap gap-1.5">

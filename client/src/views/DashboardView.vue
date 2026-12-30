@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import { useMe } from '@/composables/useMe';
 import { useEmptyTrash, useResourceList } from '@/composables/useResources';
 import ResourceCard from '@/features/resources/components/ResourceCard.vue';
 import ResourceEmptyState from '@/features/resources/components/ResourceEmptyState.vue';
 import { RESOURCE_TYPES } from '@/features/resources/constants';
+import SearchResults from '@/features/search/components/SearchResults.vue';
 import type { ResourceFilters, ResourceType, ResourceView } from '@/types/api';
 
 const PAGE_SIZE = 24;
@@ -17,6 +19,8 @@ const views: { value: ResourceView; label: string }[] = [
 ];
 
 const { data: me } = useMe();
+const route = useRoute();
+const searchQuery = computed(() => (typeof route.query.q === 'string' ? route.query.q.trim() : ''));
 const view = ref<ResourceView>('all');
 const type = ref<ResourceType>();
 const tag = ref<string>();
@@ -55,8 +59,8 @@ function onEmptyTrash() {
       </BaseButton>
     </div>
 
-    <!-- view tabs -->
-    <nav class="mt-5 flex gap-1 border-b border-slate-200" aria-label="Views">
+    <!-- view tabs (hidden while searching) -->
+    <nav v-if="!searchQuery" class="mt-5 flex gap-1 border-b border-slate-200" aria-label="Views">
       <button
         v-for="v in views"
         :key="v.value"
@@ -90,11 +94,13 @@ function onEmptyTrash() {
       >
         {{ t.icon }} {{ t.label }}
       </button>
-      <button v-if="tag" type="button" class="chip chip-active" @click="tag = undefined">#{{ tag }} ✕</button>
+      <button v-if="tag && !searchQuery" type="button" class="chip chip-active" @click="tag = undefined">#{{ tag }} ✕</button>
     </div>
 
+    <SearchResults v-if="searchQuery" class="mt-6" :q="searchQuery" :type="type" @tag="tag = $event; $router.replace({ name: 'dashboard' })" />
+
     <!-- list -->
-    <div class="mt-6">
+    <div v-else class="mt-6">
       <div v-if="isPending" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div v-for="i in 6" :key="i" class="h-40 animate-pulse rounded-xl bg-slate-200/60" />
       </div>

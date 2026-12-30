@@ -235,3 +235,11 @@ export async function countResources(userId: string) {
   // Trashed items count toward the limit; otherwise trash -> save -> restore bypasses it.
   return prisma.resource.count({ where: { userId } });
 }
+
+/** Loads resources by id (scoped to the user), preserving the given order. */
+export async function getResourcesByIds(userId: string, ids: string[]) {
+  if (ids.length === 0) return [];
+  const rows = await prisma.resource.findMany({ where: { userId, id: { in: ids } }, select: resourceSelect });
+  const byId = new Map(rows.map((r) => [r.id, toDto(r)]));
+  return ids.map((id) => byId.get(id)).filter((r): r is ResourceDto => r !== undefined);
+}

@@ -105,3 +105,12 @@ export interface LinkMetadata {
   source: string;
   suggestedTags: string[];
 }
+
+/** Mirrors SearchHit in server/src/services/search.service.ts */
+export interface SearchHit {
+  resource: Resource;
+  /** Matched words are wrapped in ⟦ ⟧ markers (plain text, never HTML). */
+  highlight: string | null;
+}
+
+export interface SearchResponse extends Paginated<SearchHit> {}

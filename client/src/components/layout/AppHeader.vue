@@ -2,6 +2,7 @@
 import { storeToRefs } from 'pinia';
 import { RouterLink } from 'vue-router';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import SearchBox from '@/features/search/components/SearchBox.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useUiStore } from '@/stores/ui';
 
@@ -20,8 +21,10 @@ const { isAuthenticated, authUser } = storeToRefs(auth);
         Keeep
       </RouterLink>
 
-      <nav v-if="isAuthenticated" class="flex items-center gap-2">
-        <span class="hidden max-w-48 truncate text-sm text-slate-500 sm:block">{{ authUser?.email }}</span>
+      <SearchBox v-if="isAuthenticated" />
+
+      <nav v-if="isAuthenticated" class="flex shrink-0 items-center gap-2">
+        <span class="hidden max-w-48 truncate text-sm text-slate-500 lg:block">{{ authUser?.email }}</span>
         <BaseButton variant="ghost" @click="auth.signOut()">Sign out</BaseButton>
         <BaseButton title="Save (N)" @click="ui.openSaveModal()">+ Save</BaseButton>
       </nav>
