@@ -1,4 +1,4 @@
-import type { Plan } from '@prisma/client';
+import type { Plan } from '../generated/prisma/client.js';
 
 export const PLAN_LIMITS: Record<Plan, { maxResources: number }> = {
   FREE: { maxResources: 100 },

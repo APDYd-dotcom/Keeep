@@ -1,4 +1,4 @@
-import { ResourceType } from '@prisma/client';
+import { ResourceType } from '../generated/prisma/client.js';
 import { z } from 'zod';
 
 export const searchSchema = z.object({

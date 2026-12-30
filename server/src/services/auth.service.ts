@@ -1,4 +1,4 @@
-import type { User } from '@prisma/client';
+import type { User } from '../generated/prisma/client.js';
 import { prisma } from '../lib/prisma.js';
 import type { SupabaseClaims } from '../lib/supabase-jwt.js';
 import { HttpError } from '../utils/http-error.js';

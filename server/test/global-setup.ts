@@ -8,7 +8,7 @@ export default async function setup() {
   const dbName = new URL(TEST_DATABASE_URL).pathname.slice(1);
   if (!dbName.endsWith('_test')) throw new Error(`Refusing to reset "${dbName}": test DB name must end with _test`);
 
-  execSync('npx prisma migrate reset --force --skip-generate --skip-seed', {
+  execSync('npx prisma migrate reset --force', {
     env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL },
     stdio: 'pipe',
   });

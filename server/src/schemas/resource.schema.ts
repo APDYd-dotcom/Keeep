@@ -1,4 +1,4 @@
-import { LearningStatus, ResourceType } from '@prisma/client';
+import { LearningStatus, ResourceType } from '../generated/prisma/client.js';
 import { z } from 'zod';
 
 /** Optional text: trimmed, "" becomes null. */

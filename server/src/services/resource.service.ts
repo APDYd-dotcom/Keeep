@@ -1,4 +1,4 @@
-import { Prisma, type ResourceType } from '@prisma/client';
+import { Prisma, type ResourceType } from '../generated/prisma/client.js';
 import { prisma } from '../lib/prisma.js';
 import type {
   CreateResourceInput,

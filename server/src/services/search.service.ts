@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../lib/prisma.js';
 import type { SearchQuery } from '../schemas/search.schema.js';
 import { getResourcesByIds, type ResourceDto } from './resource.service.js';
