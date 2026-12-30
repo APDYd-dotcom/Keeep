@@ -105,7 +105,7 @@ async function copyContent() {
       </button>
     </div>
 
-    <footer class="mt-auto flex items-center gap-1 pt-4">
+    <footer class="mt-auto flex flex-wrap items-center gap-1 pt-4">
       <template v-if="!r.isTrashed">
         <select
           :value="r.status"

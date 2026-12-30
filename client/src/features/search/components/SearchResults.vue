@@ -33,7 +33,7 @@ const totalPages = computed(() => Math.max(1, Math.ceil((data.value?.total ?? 0)
     </div>
 
     <template v-else-if="data">
-      <div class="mt-4 grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3" :class="isPlaceholderData && 'opacity-60'">
+      <div class="mt-4 grid gap-4 transition-opacity sm:grid-cols-2 xl:grid-cols-3" :class="isPlaceholderData && 'opacity-60'">
         <ResourceCard
           v-for="hit in data.items"
           :key="hit.resource.id"

@@ -132,13 +132,13 @@ function onEmptyTrash() {
 
     <!-- list -->
     <div v-else class="mt-6">
-      <div v-if="isPending" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div v-if="isPending" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div v-for="i in 6" :key="i" class="h-40 animate-pulse rounded-xl bg-slate-200/60" />
       </div>
       <p v-else-if="isError" role="alert" class="text-red-600">Couldn’t load your items: {{ error?.message }}</p>
       <ResourceEmptyState v-else-if="!data?.items.length" :view="view" :filtered="isFiltered" />
       <template v-else>
-        <div class="grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3" :class="isPlaceholderData && 'opacity-60'">
+        <div class="grid gap-4 transition-opacity sm:grid-cols-2 xl:grid-cols-3" :class="isPlaceholderData && 'opacity-60'">
           <ResourceCard v-for="r in data.items" :key="r.id" :resource="r" @tag="tag = $event" />
         </div>
         <div v-if="totalPages > 1" class="mt-8 flex items-center justify-center gap-3 text-sm">
