@@ -1,0 +1,27 @@
+// Skeleton schema: only User for now. The full V1 model (Resource, Collection,
+// Tag, ResourceTag, Attachment) and the full-text search SQL migration come next.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Plan {
+  FREE
+  PRO
+}
+
+model User {
+  id                   String   @id @db.Uuid // matches the Supabase auth user id
+  email                String   @unique
+  name                 String?
+  plan                 Plan     @default(FREE)
+  stripeCustomerId     String?  @unique
+  stripeSubscriptionId String?  @unique
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
