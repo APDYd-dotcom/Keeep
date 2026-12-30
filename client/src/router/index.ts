@@ -20,6 +20,14 @@ export const router = createRouter({
       props: { mode: 'signup' },
       meta: { guestOnly: true },
     },
+    {
+      path: '/forgot-password',
+      name: 'forgot-password',
+      component: () => import('@/views/ForgotPasswordView.vue'),
+      meta: { guestOnly: true },
+    },
+    // Not guestOnly: the reset link signs the user in with a recovery session.
+    { path: '/reset-password', name: 'reset-password', component: () => import('@/views/ResetPasswordView.vue') },
     { path: '/auth/callback', name: 'auth-callback', component: () => import('@/views/AuthCallbackView.vue') },
     {
       path: '/app',

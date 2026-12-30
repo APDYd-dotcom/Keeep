@@ -57,9 +57,37 @@ export const useAuthStore = defineStore('auth', () => {
     if (error) throw error;
   }
 
+  /**
+   * Supabase answers the same for known and unknown emails (no enumeration), so any
+   * error here is real: rate limit, network, misconfiguration.
+   */
+  async function requestPasswordReset(email: string) {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    if (error) throw error;
+  }
+
+  /** Requires the recovery session created by the reset link. */
+  async function updatePassword(password: string) {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+  }
+
   async function signOut() {
     await supabase.auth.signOut();
   }
 
-  return { session, authUser, isAuthenticated, init, signInWithPassword, signUp, signInWithOAuth, signOut };
+  return {
+    session,
+    authUser,
+    isAuthenticated,
+    init,
+    signInWithPassword,
+    signUp,
+    signInWithOAuth,
+    requestPasswordReset,
+    updatePassword,
+    signOut,
+  };
 });

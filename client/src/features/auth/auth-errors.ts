@@ -10,6 +10,8 @@ export function authErrorMessage(err: unknown): string {
       return 'Please confirm your email first. Check your inbox.';
     case 'user_already_exists':
       return 'An account with this email already exists. Try signing in.';
+    case 'same_password':
+      return 'Choose a password different from your current one.';
     case 'weak_password':
       return 'That password is too weak. Try a longer one.';
     case 'over_request_rate_limit':

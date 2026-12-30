@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useForm } from 'vee-validate';
 import { computed, ref } from 'vue';
+import { RouterLink } from 'vue-router';
 import { z } from 'zod';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseInput from '@/components/ui/BaseInput.vue';
@@ -77,6 +78,9 @@ defineExpose({ setError: (msg: string) => (serverError.value = msg) });
       :autocomplete="mode === 'signup' ? 'new-password' : 'current-password'"
       :error="errors.password"
     />
+    <div v-if="mode === 'login'" class="-mt-2 text-right">
+      <RouterLink :to="{ name: 'forgot-password' }" class="text-sm text-brand-600 hover:underline">Forgot password?</RouterLink>
+    </div>
     <BaseButton type="submit" block :loading="isSubmitting">
       {{ mode === 'login' ? 'Sign in' : 'Create account' }}
     </BaseButton>
