@@ -1,18 +1,125 @@
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
 import { useMe } from '@/composables/useMe';
+import { useEmptyTrash, useResourceList } from '@/composables/useResources';
+import ResourceCard from '@/features/resources/components/ResourceCard.vue';
+import ResourceEmptyState from '@/features/resources/components/ResourceEmptyState.vue';
+import { RESOURCE_TYPES } from '@/features/resources/constants';
+import type { ResourceFilters, ResourceType, ResourceView } from '@/types/api';
 
-const { data: me, isPending, isError, error } = useMe();
+const PAGE_SIZE = 24;
+const views: { value: ResourceView; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'favorites', label: 'Favorites' },
+  { value: 'archived', label: 'Archived' },
+  { value: 'trash', label: 'Trash' },
+];
+
+const { data: me } = useMe();
+const view = ref<ResourceView>('all');
+const type = ref<ResourceType>();
+const tag = ref<string>();
+const page = ref(1);
+
+watch([view, type, tag], () => (page.value = 1));
+
+const filters = computed<ResourceFilters>(() => ({
+  view: view.value,
+  type: type.value,
+  tag: tag.value,
+  page: page.value,
+  pageSize: PAGE_SIZE,
+}));
+const { data, isPending, isError, error, isPlaceholderData } = useResourceList(filters);
+const totalPages = computed(() => Math.max(1, Math.ceil((data.value?.total ?? 0) / PAGE_SIZE)));
+const isFiltered = computed(() => Boolean(type.value || tag.value));
+
+const emptyTrash = useEmptyTrash();
+function onEmptyTrash() {
+  if (confirm(`Delete all ${data.value?.total ?? ''} items in the trash forever? This can’t be undone.`)) {
+    emptyTrash.mutate();
+  }
+}
 </script>
 
 <template>
-  <section class="mx-auto max-w-5xl px-4 py-10">
-    <p v-if="isPending" class="text-slate-500">Loading…</p>
-    <p v-else-if="isError" role="alert" class="text-red-600">Couldn't load your account: {{ error?.message }}</p>
-    <template v-else-if="me">
-      <h1 class="text-2xl font-bold tracking-tight">Hi {{ me.name ?? me.email }} 👋</h1>
-      <p class="mt-1 text-slate-600">
-        You're on the <strong>{{ me.plan === 'PRO' ? 'Pro' : 'Free' }}</strong> plan. Your saved items will show up here.
-      </p>
-    </template>
+  <section class="mx-auto max-w-5xl px-4 py-6 sm:py-8">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">{{ me?.name ? `Hi ${me.name.split(' ')[0]}` : 'Your library' }}</h1>
+        <p v-if="me?.plan === 'FREE' && data && view === 'all'" class="text-sm text-slate-500">Free plan · up to 100 items</p>
+      </div>
+      <BaseButton v-if="view === 'trash' && data?.total" variant="secondary" :loading="emptyTrash.isPending.value" @click="onEmptyTrash">
+        Empty trash
+      </BaseButton>
+    </div>
+
+    <!-- view tabs -->
+    <nav class="mt-5 flex gap-1 border-b border-slate-200" aria-label="Views">
+      <button
+        v-for="v in views"
+        :key="v.value"
+        type="button"
+        class="-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium"
+        :class="view === v.value ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-800'"
+        :aria-current="view === v.value ? 'page' : undefined"
+        @click="view = v.value"
+      >
+        {{ v.label }}
+      </button>
+    </nav>
+
+    <!-- filters -->
+    <div class="mt-4 flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        class="chip"
+        :class="!type && 'chip-active'"
+        @click="type = undefined"
+      >
+        All types
+      </button>
+      <button
+        v-for="t in RESOURCE_TYPES"
+        :key="t.value"
+        type="button"
+        class="chip"
+        :class="type === t.value && 'chip-active'"
+        @click="type = type === t.value ? undefined : t.value"
+      >
+        {{ t.icon }} {{ t.label }}
+      </button>
+      <button v-if="tag" type="button" class="chip chip-active" @click="tag = undefined">#{{ tag }} ✕</button>
+    </div>
+
+    <!-- list -->
+    <div class="mt-6">
+      <div v-if="isPending" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div v-for="i in 6" :key="i" class="h-40 animate-pulse rounded-xl bg-slate-200/60" />
+      </div>
+      <p v-else-if="isError" role="alert" class="text-red-600">Couldn’t load your items: {{ error?.message }}</p>
+      <ResourceEmptyState v-else-if="!data?.items.length" :view="view" :filtered="isFiltered" />
+      <template v-else>
+        <div class="grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3" :class="isPlaceholderData && 'opacity-60'">
+          <ResourceCard v-for="r in data.items" :key="r.id" :resource="r" @tag="tag = $event" />
+        </div>
+        <div v-if="totalPages > 1" class="mt-8 flex items-center justify-center gap-3 text-sm">
+          <BaseButton variant="secondary" :disabled="page <= 1" @click="page--">Previous</BaseButton>
+          <span class="text-slate-600">Page {{ page }} of {{ totalPages }}</span>
+          <BaseButton variant="secondary" :disabled="page >= totalPages" @click="page++">Next</BaseButton>
+        </div>
+      </template>
+    </div>
   </section>
 </template>
+
+<style scoped>
+@reference "@/assets/main.css";
+.chip {
+  @apply rounded-full bg-white px-3 py-1 text-sm text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300;
+}
+.chip-active {
+  @apply bg-slate-900 text-white ring-slate-900 hover:ring-slate-900;
+}
+</style>

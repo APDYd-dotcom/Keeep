@@ -23,7 +23,7 @@ const { isAuthenticated, authUser } = storeToRefs(auth);
       <nav v-if="isAuthenticated" class="flex items-center gap-2">
         <span class="hidden max-w-48 truncate text-sm text-slate-500 sm:block">{{ authUser?.email }}</span>
         <BaseButton variant="ghost" @click="auth.signOut()">Sign out</BaseButton>
-        <BaseButton @click="ui.openSaveModal">+ Save</BaseButton>
+        <BaseButton title="Save (N)" @click="ui.openSaveModal()">+ Save</BaseButton>
       </nav>
       <nav v-else class="flex items-center gap-2">
         <RouterLink to="/login" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">

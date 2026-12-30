@@ -15,3 +15,80 @@ export interface User {
   plan: Plan;
   createdAt: string;
 }
+
+export type ResourceType = 'LINK' | 'PROMPT' | 'NOTE' | 'SNIPPET';
+export type LearningStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'REVIEW_LATER';
+
+export interface TagRef {
+  id: string;
+  name: string;
+  color: string | null;
+}
+
+/** Mirrors ResourceDto in server/src/services/resource.service.ts */
+export interface Resource {
+  id: string;
+  type: ResourceType;
+  title: string;
+  url: string | null;
+  description: string | null;
+  content: string | null;
+  language: string | null;
+  thumbnailUrl: string | null;
+  source: string | null;
+  status: LearningStatus;
+  rating: number | null;
+  isFavorite: boolean;
+  isPinned: boolean;
+  isArchived: boolean;
+  isTrashed: boolean;
+  trashedAt: string | null;
+  lastOpenedAt: string | null;
+  collectionId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  tags: TagRef[];
+}
+
+export interface DuplicateRef {
+  id: string;
+  title: string;
+  createdAt: string;
+  isTrashed: boolean;
+  isArchived: boolean;
+}
+
+export type ResourceView = 'all' | 'favorites' | 'archived' | 'trash';
+
+export interface ResourceFilters {
+  view: ResourceView;
+  type?: ResourceType;
+  status?: LearningStatus;
+  tag?: string;
+  sort?: 'newest' | 'oldest' | 'updated' | 'title';
+  page?: number;
+  pageSize?: number;
+}
+
+export interface Paginated<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface ResourceInput {
+  type?: ResourceType;
+  title?: string;
+  url?: string | null;
+  description?: string | null;
+  content?: string | null;
+  language?: string | null;
+  status?: LearningStatus;
+  rating?: number | null;
+  isFavorite?: boolean;
+  isPinned?: boolean;
+  isArchived?: boolean;
+  collectionId?: string | null;
+  tags?: string[];
+}
