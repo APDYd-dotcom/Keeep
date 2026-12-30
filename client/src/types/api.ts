@@ -114,3 +114,19 @@ export interface SearchHit {
 }
 
 export interface SearchResponse extends Paginated<SearchHit> {}
+
+/** Mirrors server/src/services/collection.service.ts */
+export interface Collection {
+  id: string;
+  name: string;
+  description: string | null;
+  color: string | null;
+  icon: string | null;
+  position: number;
+  createdAt: string;
+  resourceCount: number;
+}
+
+export interface TagWithCount extends TagRef {
+  resourceCount: number;
+}

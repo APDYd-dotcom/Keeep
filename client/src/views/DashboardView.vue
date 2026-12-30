@@ -2,12 +2,15 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import { useCollections } from '@/composables/useCollections';
 import { useMe } from '@/composables/useMe';
 import { useEmptyTrash, useResourceList } from '@/composables/useResources';
+import LibrarySidebar from '@/features/collections/components/LibrarySidebar.vue';
 import ResourceCard from '@/features/resources/components/ResourceCard.vue';
 import ResourceEmptyState from '@/features/resources/components/ResourceEmptyState.vue';
 import { RESOURCE_TYPES } from '@/features/resources/constants';
 import SearchResults from '@/features/search/components/SearchResults.vue';
+import { useUiStore } from '@/stores/ui';
 import type { ResourceFilters, ResourceType, ResourceView } from '@/types/api';
 
 const PAGE_SIZE = 24;
@@ -24,20 +27,33 @@ const searchQuery = computed(() => (typeof route.query.q === 'string' ? route.qu
 const view = ref<ResourceView>('all');
 const type = ref<ResourceType>();
 const tag = ref<string>();
+const collectionId = ref<string>();
 const page = ref(1);
 
-watch([view, type, tag], () => (page.value = 1));
+watch([view, type, tag, collectionId], () => (page.value = 1));
+
+// New items are saved into the collection being viewed.
+const ui = useUiStore();
+watch(collectionId, (id) => (ui.activeCollectionId = id ?? null), { immediate: true });
+
+const { data: collections } = useCollections();
+const activeCollection = computed(() => collections.value?.find((c) => c.id === collectionId.value));
+// Collection deleted (here or elsewhere): drop the filter.
+watch(collections, (list) => {
+  if (collectionId.value && list && !list.some((c) => c.id === collectionId.value)) collectionId.value = undefined;
+});
 
 const filters = computed<ResourceFilters>(() => ({
   view: view.value,
   type: type.value,
   tag: tag.value,
+  collectionId: collectionId.value,
   page: page.value,
   pageSize: PAGE_SIZE,
 }));
 const { data, isPending, isError, error, isPlaceholderData } = useResourceList(filters);
 const totalPages = computed(() => Math.max(1, Math.ceil((data.value?.total ?? 0) / PAGE_SIZE)));
-const isFiltered = computed(() => Boolean(type.value || tag.value));
+const isFiltered = computed(() => Boolean(type.value || tag.value || collectionId.value));
 
 const emptyTrash = useEmptyTrash();
 function onEmptyTrash() {
@@ -48,10 +64,25 @@ function onEmptyTrash() {
 </script>
 
 <template>
-  <section class="mx-auto max-w-5xl px-4 py-6 sm:py-8">
+  <div class="mx-auto max-w-6xl px-4 py-6 sm:py-8 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
+  <!-- Sidebar: sticky column on desktop, collapsible on mobile -->
+  <div class="lg:sticky lg:top-20 lg:self-start">
+    <LibrarySidebar v-model:collection-id="collectionId" v-model:tag="tag" class="hidden lg:block" />
+    <details class="mb-4 rounded-xl bg-white p-3 ring-1 ring-slate-200 lg:hidden">
+      <summary class="cursor-pointer text-sm font-medium text-slate-700">
+        Collections &amp; tags<span v-if="activeCollection"> · {{ activeCollection.name }}</span>
+      </summary>
+      <LibrarySidebar v-model:collection-id="collectionId" v-model:tag="tag" class="mt-3" />
+    </details>
+  </div>
+
+  <section class="min-w-0">
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight">{{ me?.name ? `Hi ${me.name.split(' ')[0]}` : 'Your library' }}</h1>
+        <h1 class="text-2xl font-bold tracking-tight">
+          <template v-if="activeCollection">{{ activeCollection.icon ?? '📁' }} {{ activeCollection.name }}</template>
+          <template v-else>{{ me?.name ? `Hi ${me.name.split(' ')[0]}` : 'Your library' }}</template>
+        </h1>
         <p v-if="me?.plan === 'FREE' && data && view === 'all'" class="text-sm text-slate-500">Free plan · up to 100 items</p>
       </div>
       <BaseButton v-if="view === 'trash' && data?.total" variant="secondary" :loading="emptyTrash.isPending.value" @click="onEmptyTrash">
@@ -118,6 +149,7 @@ function onEmptyTrash() {
       </template>
     </div>
   </section>
+  </div>
 </template>
 
 <style scoped>

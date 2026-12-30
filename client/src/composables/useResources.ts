@@ -17,10 +17,15 @@ export function useResourceList(filters: MaybeRefOrGetter<ResourceFilters>) {
   });
 }
 
-/** Invalidate every resource list (counts and views may all change). */
+/** Invalidate resource lists, search results, and collection/tag counts. */
 function useInvalidateLists() {
   const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: resourceKeys.lists() });
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: resourceKeys.all }),
+      qc.invalidateQueries({ queryKey: ['collections'] }),
+      qc.invalidateQueries({ queryKey: ['tags'] }),
+    ]);
 }
 
 export function useCreateResource() {

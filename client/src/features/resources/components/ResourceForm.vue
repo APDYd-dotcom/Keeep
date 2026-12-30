@@ -6,9 +6,11 @@ import { z } from 'zod';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseInput from '@/components/ui/BaseInput.vue';
 import BaseTextarea from '@/components/ui/BaseTextarea.vue';
+import { useCollections } from '@/composables/useCollections';
 import { useCreateResource, useUpdateResource } from '@/composables/useResources';
 import { ApiError } from '@/lib/api';
 import { zodSchema } from '@/lib/forms';
+import { useUiStore } from '@/stores/ui';
 import type { DuplicateRef, LinkMetadata, Resource, ResourceType } from '@/types/api';
 import { resourcesApi } from '../api';
 import { RESOURCE_TYPES, STATUSES, parseTags } from '../constants';
@@ -30,6 +32,7 @@ const schema = zodSchema(
       language: z.string().trim().max(32),
       tags: z.string(),
       status: z.enum(['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED', 'REVIEW_LATER']),
+      collectionId: z.string(), // '' = no collection
     })
     .superRefine((v, ctx) => {
       if (v.type === 'LINK' && !isHttpUrl(v.url)) {
@@ -45,6 +48,8 @@ const schema = zodSchema(
 );
 
 const r = props.resource;
+const ui = useUiStore();
+const { data: collections } = useCollections();
 const { defineField, handleSubmit, errors, isSubmitting, values, setFieldValue } = useForm({
   validationSchema: schema,
   initialValues: {
@@ -56,6 +61,7 @@ const { defineField, handleSubmit, errors, isSubmitting, values, setFieldValue }
     language: r?.language ?? '',
     tags: r?.tags.map((t) => t.name).join(', ') ?? '',
     status: r?.status ?? 'NOT_STARTED',
+    collectionId: r ? (r.collectionId ?? '') : (ui.activeCollectionId ?? ''),
   },
 });
 
@@ -67,6 +73,7 @@ const [content, contentAttrs] = defineField('content');
 const [language, languageAttrs] = defineField('language');
 const [tags, tagsAttrs] = defineField('tags');
 const [status] = defineField('status');
+const [collectionId] = defineField('collectionId');
 
 const contentLabel = computed(
   () => ({ LINK: 'Notes', PROMPT: 'Prompt', NOTE: 'Note', SNIPPET: 'Code' })[values.type ?? 'LINK'],
@@ -150,6 +157,7 @@ const onSubmit = handleSubmit(async (v) => {
     thumbnailUrl: isLink ? thumbnailUrl.value : null,
     tags: parseTags(v.tags),
     status: v.status,
+    collectionId: v.collectionId || null,
   };
   try {
     if (props.resource) {
@@ -268,9 +276,7 @@ function onKeydown(e: KeyboardEvent) {
       :error="errors.content"
     />
 
-
-    <div class="grid gap-4 sm:grid-cols-2">
-      <div>
+    <div>
         <BaseInput v-model="tags" v-bind="tagsAttrs" label="Tags" placeholder="vue, typescript" />
         <div v-if="extraSuggestions.length" class="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-slate-500">
           Suggested:
@@ -284,7 +290,8 @@ function onKeydown(e: KeyboardEvent) {
             +{{ t }}
           </button>
         </div>
-      </div>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
       <div>
         <label for="resource-status" class="mb-1.5 block text-sm font-medium text-slate-700">Status</label>
         <select
@@ -293,6 +300,17 @@ function onKeydown(e: KeyboardEvent) {
           class="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-brand-600"
         >
           <option v-for="s in STATUSES" :key="s.value" :value="s.value">{{ s.label }}</option>
+        </select>
+      </div>
+      <div>
+        <label for="resource-collection" class="mb-1.5 block text-sm font-medium text-slate-700">Collection</label>
+        <select
+          id="resource-collection"
+          v-model="collectionId"
+          class="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-brand-600"
+        >
+          <option value="">No collection</option>
+          <option v-for="c in collections" :key="c.id" :value="c.id">{{ c.icon ?? '📁' }} {{ c.name }}</option>
         </select>
       </div>
     </div>

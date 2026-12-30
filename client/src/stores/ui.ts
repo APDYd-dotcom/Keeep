@@ -8,6 +8,8 @@ export const useUiStore = defineStore('ui', () => {
   /** null = creating; otherwise the resource being edited. */
   const editing = shallowRef<Resource | null>(null);
   const initialType = ref<ResourceType>('LINK');
+  /** Collection being viewed: new items are saved into it by default. */
+  const activeCollectionId = ref<string | null>(null);
 
   function openSaveModal(type: ResourceType = 'LINK') {
     editing.value = null;
@@ -22,5 +24,5 @@ export const useUiStore = defineStore('ui', () => {
     isSaveModalOpen.value = false;
   }
 
-  return { isSaveModalOpen, editing, initialType, openSaveModal, openEditModal, closeSaveModal };
+  return { isSaveModalOpen, editing, initialType, activeCollectionId, openSaveModal, openEditModal, closeSaveModal };
 });
