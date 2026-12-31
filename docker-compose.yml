@@ -1,0 +1,88 @@
+name: keeep
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-keeep}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-keeep}
+      POSTGRES_DB: ${POSTGRES_DB:-keeep}
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  server:
+    build:
+      context: ./server
+      target: dev
+    init: true # forwards SIGTERM so the server shuts down cleanly
+    env_file:
+      - path: ./server/.env
+        required: false
+    environment:
+      # Inside Compose the database host is `db`, not localhost.
+      DATABASE_URL: postgresql://${POSTGRES_USER:-keeep}:${POSTGRES_PASSWORD:-keeep}@db:5432/${POSTGRES_DB:-keeep}?schema=public
+      PORT: 4000
+      CLIENT_URL: http://localhost:5173
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./server/src:/app/src
+      # prisma/ is mounted too so migrations created in the container land in the repo
+      - ./server/prisma:/app/prisma
+      # tests run in the container: docker compose exec server npm test
+      - ./server/test:/app/test
+      - ./server/vitest.config.ts:/app/vitest.config.ts
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  client:
+    build:
+      context: ./client
+      target: dev
+    env_file:
+      - path: ./client/.env
+        required: false
+    environment:
+      # Vite proxies /api to the server container, so no CORS in dev.
+      API_PROXY_TARGET: http://server:4000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./client/src:/app/src
+      - ./client/public:/app/public
+    depends_on:
+      - server
+
+  # Optional: forwards Stripe test-mode webhooks to the server.
+  #   docker compose --profile billing up stripe
+  # Reads STRIPE_SECRET_KEY from server/.env; prints the whsec_ signing secret to use.
+  stripe:
+    image: stripe/stripe-cli:latest
+    profiles: [billing]
+    env_file:
+      - path: ./server/.env
+        required: false
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - exec stripe listen --api-key "$$STRIPE_SECRET_KEY" --forward-to http://server:4000/api/billing/webhook
+        --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.paused,customer.subscription.resumed
+    depends_on:
+      - server
+
+volumes:
+  db-data:
